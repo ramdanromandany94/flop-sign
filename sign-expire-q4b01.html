@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kembalikan escrow ada-02 (FLOP)</title>
+<title>Kembalikan escrow q4b-01 (FLOP)</title>
 <style>
   body { font-family: sans-serif; max-width: 640px; margin: 0 auto; padding: 16px; line-height: 1.5; }
   h1 { font-size: 20px; }
@@ -21,7 +21,7 @@
 </style>
 </head>
 <body>
-<h1>Kembalikan escrow ada-02</h1>
+<h1>Kembalikan escrow q4b-01</h1>
 <div class="box">
   <b>Yang kamu tanda tangani:</b><br>
   Miner q4b-01 TIDAK menyetujui channel sebelum batas blok 590593.<br>
@@ -108,7 +108,7 @@ $('connectBtn').onclick = async () => {
     let lastErr = null, injected = null, usedName = '';
     for (const name of order) {
       try {
-        injected = await window.injectedWeb3[name].enable('FLOP ada-02 expire');
+        injected = await window.injectedWeb3[name].enable('FLOP q4b-01 expire');
         usedName = name;
         break;
       } catch (e) { lastErr = e; }
