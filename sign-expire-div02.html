@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kembalikan escrow div-02 (FLOP)</title>
+<style>
+  body { font-family: sans-serif; max-width: 640px; margin: 0 auto; padding: 16px; line-height: 1.5; }
+  h1 { font-size: 20px; }
+  button { display: block; width: 100%; padding: 14px; font-size: 17px; margin: 12px 0; border-radius: 10px; border: none; background: #1a73e8; color: #fff; }
+  button:disabled { background: #aaa; }
+  button.secondary { background: #188038; }
+  button.ghost { background: #5f6368; }
+  textarea { width: 100%; height: 90px; font-family: monospace; font-size: 13px; }
+  .box { background: #f1f3f4; border-radius: 8px; padding: 12px; font-size: 14px; }
+  .warn { color: #b3261e; }
+  .ok { color: #188038; }
+  code { word-break: break-all; }
+  details { font-size: 13px; margin: 12px 0; }
+  details code { font-size: 11px; }
+</style>
+</head>
+<body>
+<h1>Kembalikan escrow div-02</h1>
+<div class="box">
+  <b>Yang kamu tanda tangani:</b><br>
+  Miner div-02 TIDAK menyetujui channel sebelum batas blok 590593.<br>
+  Transaksi ini mengembalikan <b>escrow 0,8 FLOP penuh</b> ke akunmu.<br>
+  Channel: <code>0x50f74848&hellip;d2a458</code><br>
+  Akun: <code>5DFihZG2b8C8YUEZkNHdM1GBBEkTEkyQVKtm7Gdk4AvxiKe2</code><br>
+  Biaya transaksi kecil (kira-kira 0,01&ndash;0,04 FLOP). Biaya buka channel ~0,037 FLOP tidak kembali.<br>
+  Halaman ini <b>tidak</b> meminta seed / private key. Tanda tangan terjadi di extension SubWallet.
+</div>
+<p id="diag">Mengecek wallet di browser ini...</p>
+<button id="connectBtn">1. Hubungkan SubWallet</button>
+<p id="accountLine">Belum terhubung.</p>
+<button id="signBtn" disabled>2. Tanda tangani di SubWallet</button>
+<p id="status"></p>
+<label for="sigBox"><b>Tanda tangan (kirim ini ke Muse):</b></label>
+<textarea id="sigBox" readonly placeholder="Tanda tangan akan muncul di sini setelah kamu menyetujui di SubWallet"></textarea>
+<button id="copyBtn" class="secondary" disabled>Salin tanda tangan</button>
+<details>
+  <summary>Payload mentah (kalau Muse minta)</summary>
+  <p>Ini data yang ditandatangani. Jangan tanda tangani data ini lewat halaman lain — kirim ke Muse hanya kalau diminta.</p>
+  <code id="payloadHex"></code><br><br>
+  <button id="copyPayloadBtn" class="ghost" type="button">Salin payload</button>
+</details>
+<p class="warn">Jangan tanda tangani lewat halaman polkadot.js.org/apps/#/signing lagi — halaman itu membungkus data sehingga tanda tangannya selalu ditolak chain. Halaman ini memakai jalur transaksi (signPayload) tanpa pembungkus.</p>
+<script>
+const PAYLOAD = {
+  "specVersion": "0x000f791a",
+  "transactionVersion": "0x00000002",
+  "address": "5DFihZG2b8C8YUEZkNHdM1GBBEkTEkyQVKtm7Gdk4AvxiKe2",
+  "assetId": null,
+  "blockHash": "0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800",
+  "blockNumber": "0x00000000",
+  "era": "0x00",
+  "genesisHash": "0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800",
+  "metadataHash": null,
+  "method": "0x670b50f74848e848a907c142859387d99eb05d2f220f87408a05cfb9dffe29d2a458",
+  "mode": 0,
+  "nonce": "0x00000005",
+  "signedExtensions": [
+    "CheckNonZeroSender",
+    "CheckSpecVersion",
+    "CheckTxVersion",
+    "CheckGenesis",
+    "CheckMortality",
+    "CheckNonce",
+    "CheckWeight",
+    "ChargeTransactionPayment",
+    "CheckMetadataHash"
+  ],
+  "tip": "0x00000000000000000000000000000000",
+  "version": 4,
+  "withSignedTransaction": false
+};
+const SIGNING_PAYLOAD_HEX = "0x670bc7330a882cd7d55a961516f74e87e12403f0f91327dff34232774f6b88cdbe16000400001a790f0002000000918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd80000";
+const EXPECTED = '5DFihZG2b8C8YUEZkNHdM1GBBEkTEkyQVKtm7Gdk4AvxiKe2';
+let signer = null;
+const $ = (id) => document.getElementById(id);
+const statusEl = $('status');
+const diagEl = $('diag');
+
+function setStatus(msg, cls) { statusEl.textContent = msg; statusEl.className = cls || ''; }
+function providers() {
+  if (!window.injectedWeb3) return [];
+  return Object.keys(window.injectedWeb3);
+}
+
+window.addEventListener('load', () => {
+  const list = providers();
+  $('payloadHex').textContent = SIGNING_PAYLOAD_HEX;
+  if (!window.injectedWeb3 || list.length === 0) {
+    diagEl.textContent = 'Wallet TIDAK terdeteksi di browser ini. Buka halaman ini di Quetta dengan extension SubWallet aktif, lalu muat ulang.';
+    diagEl.className = 'warn';
+  } else {
+    diagEl.textContent = 'Wallet terdeteksi: ' + list.join(', ') + '.';
+    diagEl.className = 'ok';
+  }
+});
+
+$('connectBtn').onclick = async () => {
+  try {
+    const list = providers();
+    if (list.length === 0) { setStatus('Extension wallet tidak ditemukan di browser ini. Buka halaman ini di Quetta dengan extension SubWallet aktif.', 'warn'); return; }
+    const order = ['subwallet-js', 'polkadot-js'].concat(list.filter(n => n !== 'subwallet-js' && n !== 'polkadot-js'));
+    let lastErr = null, injected = null, usedName = '';
+    for (const name of order) {
+      try {
+        injected = await window.injectedWeb3[name].enable('FLOP div-02 expire');
+        usedName = name;
+        break;
+      } catch (e) { lastErr = e; }
+    }
+    if (!injected) { setStatus('Gagal terhubung ke wallet (' + (lastErr && lastErr.message ? lastErr.message : lastErr) + '). Coba muat ulang halaman.', 'warn'); return; }
+    const accounts = await injected.accounts.get();
+    const acc = accounts.find(a => a.address === EXPECTED) || accounts[0];
+    if (!acc) { setStatus('Tidak ada akun ditemukan di extension.', 'warn'); return; }
+    if (acc.address !== EXPECTED) { setStatus('Akun yang terhubung bukan 5DFihZG2... — ' + acc.address + '. Pakai akun SubWallet yang benar.', 'warn'); return; }
+    if (!injected.signer || typeof injected.signer.signPayload !== 'function') { setStatus('Wallet terhubung (' + usedName + ') tapi tidak menyediakan signPayload. Coba extension SubWallet.', 'warn'); return; }
+    signer = injected.signer;
+    $('accountLine').textContent = 'Terhubung (' + usedName + '): ' + acc.address;
+    $('accountLine').className = 'ok';
+    $('signBtn').disabled = false;
+    setStatus('Terhubung. Lanjut ke langkah 2.', 'ok');
+  } catch (e) { setStatus('Gagal terhubung: ' + (e && e.message ? e.message : e), 'warn'); }
+};
+
+$('signBtn').onclick = async () => {
+  try {
+    setStatus('Menunggu persetujuan di SubWallet... periksa popup extension.');
+    const res = await signer.signPayload(PAYLOAD);
+    const sig = res.signature;
+    $('sigBox').value = sig;
+    $('copyBtn').disabled = false;
+    setStatus('Berhasil! Salin tanda tangan di bawah lalu kirim ke Muse.', 'ok');
+  } catch (e) { setStatus('Gagal / dibatalkan: ' + (e && e.message ? e.message : e), 'warn'); }
+};
+
+$('copyBtn').onclick = async () => {
+  try { await navigator.clipboard.writeText($('sigBox').value); setStatus('Tersalin. Tempel di chat Muse.', 'ok'); }
+  catch (e) { $('sigBox').select(); setStatus('Salin manual: tekan lama lalu pilih Salin.', 'warn'); }
+};
+
+$('copyPayloadBtn').onclick = async () => {
+  try { await navigator.clipboard.writeText(SIGNING_PAYLOAD_HEX); setStatus('Payload tersalin.', 'ok'); }
+  catch (e) { setStatus('Gagal menyalin payload.', 'warn'); }
+};
+</script>
+</body>
+</html>
