@@ -24,9 +24,9 @@
 <h1>Tanda tangan forceOpen edge-26</h1>
 <div class="box">
   <b>Yang kamu tanda tangani:</b><br>
-  Miner: edge-26 (qwen3-8b)<br>
+  Miner: edge-26 (qwen/qwen3-8b)<br>
   Alamat miner: <code>5DMQF6PjNxdN5aqAteoku7Br23cVuCkr1QPBraHQTMN2BYtR</code><br>
-  Escrow: 5 FLOP (minimum on-chain 0.2394, minimum tensormesh 5) &middot; Biaya buka: estimasi ~5.2922 FLOP &middot; Total ~10.2922 FLOP<br>
+  Escrow: 5 FLOP (minimum on-chain 0.2394, minimum tensormesh 5) &middot; Biaya buka: estimasi ~3.5864 FLOP &middot; Total ~8.5864 FLOP<br>
   Hasil kalau berhasil: voucher 5 &middot; Channel: <code>0x86b728a6…4fbb21</code><br>
   Akun: <code>5FUAuZotvHUNRWioCXu3jhjA5WbcAeS3tY5YdrnCcRNrNc1J</code><br>
   Kalau miner tidak menyetujui dalam 600 blok (~10 menit), escrow kembali penuh lewat expire (biaya hangus).<br>
@@ -76,7 +76,7 @@ const PAYLOAD = {
   "version": 4,
   "withSignedTransaction": false
 };
-const SIGNING_PAYLOAD_HEX = "0x670938f81d0c28247945b749da17d005af60f4a01a597837d457e713bf7b4f60747f2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba552dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55e991156ea50360c72a72245ce48f13dda2b4fb5a3abf146872abe93b2c0587a902f4333ffe6673bd3db8ec3939b691a4223d8e240b58c43e0db99305d019cbdfb801000000b0040000010000000000f444829163450000000000000000ee89ae2ba291dfbd000000001a790f0002000000918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd80000";
+const SIGNING_PAYLOAD_HEX = "0x670938f81d0c28247945b749da17d005af60f4a01a597837d457e713bf7b4f60747f2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba552dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55e991156ea50360c72a72245ce48f13dda2b4fb5a3abf146872abe93b2c0587a902f4333ffe6673bd3db8ec3939b691a4223d8e240b58c43e0db99305d019cbdfb801000000b0040000010000000000f444829163450000000000000000ee89ae2ba291dfbd000000001f790f0002000000918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd80000";
 const EXPECTED = '5FUAuZotvHUNRWioCXu3jhjA5WbcAeS3tY5YdrnCcRNrNc1J';
 let signer = null;
 const $ = (id) => document.getElementById(id);
