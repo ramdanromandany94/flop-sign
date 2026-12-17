@@ -26,8 +26,8 @@
   <b>Yang kamu tanda tangani:</b><br>
   Miner: edge-46 (qwen3-14b)<br>
   Alamat miner: <code>5CaE9BsR4GHXkm97neC7u951uV4FUR1RuLqF4LW9mKqnffZ4</code><br>
-  Escrow: 3,6 FLOP (minimum on-chain 0,2242, minimum tensormesh 9,5) &middot; Biaya buka: estimasi ~0,90 FLOP &middot; Total ~4,50 FLOP<br>
-  Hasil kalau berhasil: voucher 3,6 &middot; Channel: <code>0xb8d1be6b…ba5e40</code><br>
+  Escrow: 0,9 FLOP (minimum on-chain 0,2431, minimum tensormesh 0,82) &middot; Biaya buka: estimasi ~0,02 FLOP &middot; Total ~0,92 FLOP<br>
+  Hasil kalau berhasil: voucher 0,9 &middot; Channel: <code>0xd9d42d47…9b5299</code><br>
   Akun: <code>5FUAuZotvHUNRWioCXu3jhjA5WbcAeS3tY5YdrnCcRNrNc1J</code><br>
   Kalau miner tidak menyetujui dalam 600 blok (~10 menit), escrow kembali penuh lewat expire (biaya hangus).<br>
   Halaman ini <b>tidak</b> meminta seed / private key. Tanda tangan terjadi di extension SubWallet.
@@ -49,7 +49,7 @@
 <p class="warn">Jangan tanda tangani lewat halaman polkadot.js.org/apps/#/signing lagi — halaman itu membungkus data sehingga tanda tangannya selalu ditolak chain. Halaman ini memakai jalur transaksi (signPayload) tanpa pembungkus.</p>
 <script>
 const PAYLOAD = {
-  "specVersion": "0x000f7921",
+  "specVersion": "0x000f7929",
   "transactionVersion": "0x00000002",
   "address": "5FUAuZotvHUNRWioCXu3jhjA5WbcAeS3tY5YdrnCcRNrNc1J",
   "assetId": null,
@@ -58,9 +58,9 @@ const PAYLOAD = {
   "era": "0x00",
   "genesisHash": "0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800",
   "metadataHash": null,
-  "method": "0x670916841083e9cdc0121b6111ee6540cb6256fe8cc826034ca25cb4b235f77cae364f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce8fa45b84c476af71bf13884ee695be58b822ae06dd2ab62a34fcab5809570c0502c058fa5ff63121b566844c30920a21baa84ed0a70e30bca534c8328f49cf702701000000b00400000100000000006827edc4f53100000000000000006df3a371694cf264",
+  "method": "0x670916841083e9cdc0121b6111ee6540cb6256fe8cc826034ca25cb4b235f77cae364f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce8fa45b84c476af71bf13884ee695be58b822ae06dd2ab62a34fcab5809570c0502f4cb7379ec02bb30fcb764429a1e29cedda62777b24c8d936c99e3a2f7db343801000000b0040000010000000000da493b717d0c0000000000000000878b5aa92f5cb2e4",
   "mode": 0,
-  "nonce": "0x00000039",
+  "nonce": "0x00000076",
   "signedExtensions": [
     "CheckNonZeroSender",
     "CheckSpecVersion",
@@ -76,7 +76,7 @@ const PAYLOAD = {
   "version": 4,
   "withSignedTransaction": false
 };
-const SIGNING_PAYLOAD_HEX = "0x670916841083e9cdc0121b6111ee6540cb6256fe8cc826034ca25cb4b235f77cae364f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce8fa45b84c476af71bf13884ee695be58b822ae06dd2ab62a34fcab5809570c0502c058fa5ff63121b566844c30920a21baa84ed0a70e30bca534c8328f49cf702701000000b00400000100000000006827edc4f53100000000000000006df3a371694cf26400e4000021790f0002000000918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd80000";
+const SIGNING_PAYLOAD_HEX = "0x670916841083e9cdc0121b6111ee6540cb6256fe8cc826034ca25cb4b235f77cae364f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce8fa45b84c476af71bf13884ee695be58b822ae06dd2ab62a34fcab5809570c0502f4cb7379ec02bb30fcb764429a1e29cedda62777b24c8d936c99e3a2f7db343801000000b0040000010000000000da493b717d0c0000000000000000878b5aa92f5cb2e400d901000029790f0002000000918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd80000";
 const EXPECTED = '5FUAuZotvHUNRWioCXu3jhjA5WbcAeS3tY5YdrnCcRNrNc1J';
 let signer = null;
 const $ = (id) => document.getElementById(id);
