@@ -27,7 +27,7 @@
   Timeout channel edge-36 r21 (miner tidak ack, channel sudah kedaluwarsa)<br>
   Channel: <code>0x89ea8c24…139ea8</code><br>
   Escrow 0,55 FLOP kembali ke dompet DID 5FUAuZotvH... setelah timeout dikirim &middot; Biaya timeout: ~0,033 FLOP<br>
-  Hasil kalau berhasil: saldo DID kembali ~130,09 FLOP<br>
+  Hasil kalau berhasil: saldo DID kembali ~129,15 FLOP<br>
   Akun: <code>5FUAuZotvHUNRWioCXu3jhjA5WbcAeS3tY5YdrnCcRNrNc1J</code><br>
   Halaman ini <b>tidak</b> meminta seed / private key. Tanda tangan terjadi di extension SubWallet.
 </div>
@@ -59,7 +59,7 @@ const PAYLOAD = {
   "metadataHash": null,
   "method": "0x670589ea8c240aad520dbaf9ee92c9c889eec6fbbcdd751c7aac0f402be072139ea8",
   "mode": 0,
-  "nonce": "0x00000071",
+  "nonce": "0x00000073",
   "signedExtensions": [
     "CheckNonZeroSender",
     "CheckSpecVersion",
@@ -75,7 +75,7 @@ const PAYLOAD = {
   "version": 4,
   "withSignedTransaction": false
 };
-const SIGNING_PAYLOAD_HEX = "0x670589ea8c240aad520dbaf9ee92c9c889eec6fbbcdd751c7aac0f402be072139ea800c501000029790f0002000000918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd80000";
+const SIGNING_PAYLOAD_HEX = "0x670589ea8c240aad520dbaf9ee92c9c889eec6fbbcdd751c7aac0f402be072139ea800cd01000029790f0002000000918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd80000";
 const EXPECTED = '5FUAuZotvHUNRWioCXu3jhjA5WbcAeS3tY5YdrnCcRNrNc1J';
 let signer = null;
 const $ = (id) => document.getElementById(id);
