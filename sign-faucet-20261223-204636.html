@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tanda tangan claim faucet FLOP</title>
+<style>
+  body { font-family: sans-serif; max-width: 640px; margin: 0 auto; padding: 16px; line-height: 1.5; }
+  h1 { font-size: 20px; }
+  button { display: block; width: 100%; padding: 14px; font-size: 17px; margin: 12px 0; border-radius: 10px; border: none; background: #1a73e8; color: #fff; }
+  button:disabled { background: #aaa; }
+  button.secondary { background: #188038; }
+  textarea { width: 100%; height: 90px; font-family: monospace; font-size: 13px; box-sizing: border-box; }
+  .box { background: #f1f3f4; border-radius: 8px; padding: 12px; font-size: 14px; }
+  .warn { color: #b3261e; }
+  .ok { color: #188038; }
+  code { word-break: break-all; }
+</style>
+</head>
+<body>
+<h1>Tanda tangan claim faucet FLOP</h1>
+<div class="box">
+  <b>Yang kamu tanda tangani:</b><br>
+  Claim faucet API resmi untuk DID:<br>
+  <code>5FUAuZotvHUNRWioCXu3jhjA5WbcAeS3tY5YdrnCcRNrNc1J</code><br>
+  Nonce: <b>1798033596643</b><br>
+  Genesis: <code>0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800</code><br>
+  Teks persis:<br>
+  <code>flop-faucet-agent/v1|0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800|5FUAuZotvHUNRWioCXu3jhjA5WbcAeS3tY5YdrnCcRNrNc1J|1798033596643</code><br>
+  Ini tanda tangan teks claim, bukan transaksi dan tidak memindahkan FLOP.
+</div>
+<p id="diag">Mengecek wallet di browser ini...</p>
+<button id="connectBtn">1. Hubungkan SubWallet</button>
+<p id="accountLine">Belum terhubung.</p>
+<button id="signBtn" disabled>2. Tanda tangani teks faucet</button>
+<p id="status"></p>
+<label for="sigBox"><b>Tanda tangan (kirim ini ke Muse):</b></label>
+<textarea id="sigBox" readonly placeholder="Tanda tangan akan muncul di sini setelah kamu menyetujui di SubWallet"></textarea>
+<button id="copyBtn" class="secondary" disabled>3. Salin tanda tangan</button>
+<p class="warn">Cocokkan alamat DID dan nonce di atas sebelum tanda tangan. Halaman ini tidak meminta seed / private key.</p>
+<script>
+const EXPECTED = '5FUAuZotvHUNRWioCXu3jhjA5WbcAeS3tY5YdrnCcRNrNc1J';
+const MESSAGE = 'flop-faucet-agent/v1|0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800|5FUAuZotvHUNRWioCXu3jhjA5WbcAeS3tY5YdrnCcRNrNc1J|1798033596643';
+const MESSAGE_HEX = '0x666c6f702d6661756365742d6167656e742f76317c3078393138616264353866623136333036623330656633383836353134636661656266666563623464653433653832623666386563343739356334336366643830307c35465541755a6f747648554e5257696f435875336a686a4135576263416553337459355964726e4363524e724e63314a7c31373938303333353936363433';
+const $ = (id) => document.getElementById(id);
+let signer = null;
+
+function setStatus(msg, cls) { const el = $('status'); el.textContent = msg; el.className = cls || ''; }
+
+window.addEventListener('load', () => {
+  const list = window.injectedWeb3 ? Object.keys(window.injectedWeb3) : [];
+  if (!list.length) {
+    $('diag').textContent = 'Wallet TIDAK terdeteksi. Buka di Quetta dengan extension SubWallet aktif, lalu muat ulang.';
+    $('diag').className = 'warn';
+  } else {
+    $('diag').textContent = 'Wallet terdeteksi: ' + list.join(', ') + '.';
+    $('diag').className = 'ok';
+  }
+});
+
+$('connectBtn').onclick = async () => {
+  try {
+    const list = window.injectedWeb3 ? Object.keys(window.injectedWeb3) : [];
+    if (!list.length) { setStatus('Extension wallet tidak ditemukan. Buka di Quetta dengan SubWallet aktif.', 'warn'); return; }
+    const order = ['subwallet-js', 'polkadot-js'].concat(list.filter(n => n !== 'subwallet-js' && n !== 'polkadot-js'));
+    let injected = null, usedName = '', lastErr = null;
+    for (const name of order) {
+      try { injected = await window.injectedWeb3[name].enable('FLOP faucet signer'); usedName = name; break; }
+      catch (e) { lastErr = e; }
+    }
+    if (!injected) { setStatus('Gagal terhubung ke wallet (' + (lastErr && lastErr.message || lastErr) + ').', 'warn'); return; }
+    const accounts = await injected.accounts.get();
+    const acc = accounts.find(a => a.address === EXPECTED);
+    if (!acc) { setStatus('Akun DID 5FUAuZotvH... tidak ditemukan di extension.', 'warn'); return; }
+    if (!injected.signer || typeof injected.signer.signRaw !== 'function') {
+      setStatus('Wallet terhubung tapi tidak menyediakan signRaw. Coba SubWallet.', 'warn'); return;
+    }
+    signer = injected.signer;
+    $('accountLine').textContent = 'Terhubung (' + usedName + '): ' + acc.address;
+    $('accountLine').className = 'ok';
+    $('signBtn').disabled = false;
+    setStatus('Terhubung. Lanjut ke langkah 2.', 'ok');
+  } catch (e) { setStatus('Gagal terhubung: ' + (e && e.message || e), 'warn'); }
+};
+
+$('signBtn').onclick = async () => {
+  try {
+    setStatus('Menunggu persetujuan di SubWallet...');
+    // type 'payload' asks the extension to sign these exact bytes. The usual
+    // type 'bytes' path wraps messages in <Bytes>...</Bytes>, which the
+    // faucet does not accept for this claim text.
+    const res = await signer.signRaw({ address: EXPECTED, data: MESSAGE_HEX, type: 'payload' });
+    if (!/^0x[0-9a-fA-F]{128,132}$/.test(res.signature || '')) {
+      setStatus('Format tanda tangan tidak sesuai. Jangan kirim; kabari Muse.', 'warn'); return;
+    }
+    $('sigBox').value = res.signature;
+    $('copyBtn').disabled = false;
+    setStatus('Berhasil! Salin tanda tangan lalu kirim ke Muse.', 'ok');
+  } catch (e) { setStatus('Gagal / dibatalkan: ' + (e && e.message || e), 'warn'); }
+};
+
+$('copyBtn').onclick = async () => {
+  try { await navigator.clipboard.writeText($('sigBox').value); setStatus('Tersalin. Tempel di chat Muse.', 'ok'); }
+  catch (e) { $('sigBox').select(); setStatus('Salin manual: tekan lama lalu pilih Salin.', 'warn'); }
+};
+</script>
+</body>
+</html>
