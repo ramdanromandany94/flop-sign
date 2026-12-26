@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
+<title>QMS Testnet — Add Liquidity Kecil</title>
+<style>
+:root{--card:#161c26;--text:#f4f7fb;--muted:#a9b4c6;--line:#2b3547;--accent:#7c5cff;--ok:#35c759;--bad:#ff453a}*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:20px 14px 36px;color:var(--text);background:radial-gradient(circle at top,#2a2350 0,#0d1117 55%);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{width:min(680px,100%);margin:0 auto}.card{background:rgba(22,28,38,.97);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.badge{display:inline-block;padding:6px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:13px;margin-bottom:14px}
+h1{margin:0 0 8px;font-size:clamp(30px,7vw,44px);line-height:1.05}p,li{color:var(--muted);line-height:1.6}ol{padding-left:22px}
+.safe{border:1px solid rgba(53,199,89,.45);background:rgba(53,199,89,.09);border-radius:16px;padding:14px 16px;margin:18px 0}.safe strong{color:#8ff0a4}
+button,a.button{display:block;width:100%;border:0;border-radius:16px;padding:16px 18px;margin-top:12px;font-size:17px;font-weight:750;text-align:center;text-decoration:none;cursor:pointer;background:var(--accent);color:white}
+button.secondary,a.button.secondary{background:#273144;color:var(--text);border:1px solid var(--line)}button:disabled{opacity:.45;cursor:not-allowed}
+.status{margin-top:18px;padding:14px 16px;border-radius:16px;background:#101722;border:1px solid var(--line);line-height:1.55;overflow-wrap:anywhere}.status.ok{border-color:rgba(53,199,89,.55)}.status.bad{border-color:rgba(255,69,58,.55)}
+dl{display:grid;grid-template-columns:160px 1fr;gap:10px 14px;margin:18px 0 0}dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px}
+@media(max-width:520px){dl{grid-template-columns:1fr;gap:3px}dd{margin-bottom:8px}.card{padding:18px}}
+</style></head><body><main><section class="card">
+<div class="badge">QMS Testnet 2 · Chain ID 19480 · 26 Des 2026</div>
+<h1>Add Liquidity QWAP</h1>
+<p>Halaman buatan Muse untuk satu posisi liquidity kecil WQMS/USDC. Bos approve dan sign sendiri di MetaMask.</p>
+<div class="safe"><strong>Preview tetap:</strong> deposit sekitar <strong>0,0401 test QMS + 0,02 test USDC</strong>. Approve USDC hanya tepat <strong>0,02</strong>, bukan unlimited. Berhenti kalau MetaMask menampilkan jumlah, network, token, atau penerima berbeda.</div>
+<ol>
+<li>Tap <strong>Connect MetaMask</strong>.</li>
+<li>Tap <strong>Cek saldo dan kebutuhan QMS</strong>.</li>
+<li>Tap <strong>Approve 0,02 USDC</strong>, confirm di MetaMask.</li>
+<li>Setelah approve masuk, tap <strong>Add liquidity</strong>, confirm transaksi kedua.</li>
+<li>Salin hasil untuk Muse.</li>
+</ol>
+<button id="connectBtn" type="button">1. Connect MetaMask</button>
+<button id="checkBtn" type="button" class="secondary" disabled>2. Cek saldo dan kebutuhan QMS</button>
+<button id="approveBtn" type="button" disabled>3. Approve 0,02 USDC</button>
+<button id="lpBtn" type="button" disabled>4. Add liquidity</button>
+<button id="copyBtn" type="button" class="secondary" disabled>5. Salin hasil untuk Muse</button>
+<a class="button secondary" href="https://testnet.qmsscan.io/address/0xe42C2C17D2F39Bf2abef20d177BEAcf0cbE3F799" target="_blank" rel="noopener noreferrer">Lihat wallet di QMSScan</a>
+<div id="status" class="status">Memuat halaman liquidity…</div>
+<dl>
+<dt>Wallet target</dt><dd>0xe42C2C17D2F39Bf2abef20d177BEAcf0cbE3F799</dd>
+<dt>Alamat connect</dt><dd id="address">-</dd>
+<dt>Chain aktif</dt><dd id="chain">-</dd>
+<dt>Saldo QMS</dt><dd id="qmsBalance">-</dd>
+<dt>Saldo USDC</dt><dd id="usdcBalance">-</dd>
+<dt>Allowance USDC</dt><dd id="allowance">-</dd>
+<dt>Deposit USDC</dt><dd>0,02 USDC</dd>
+<dt>Kebutuhan QMS</dt><dd id="qmsNeeded">belum dicek</dd>
+<dt>Router QWAP</dt><dd>0x59Ca63b6C1e0B42377edB27d93AA9c1a211f1cb1</dd>
+<dt>Pool WQMS/USDC</dt><dd>0x4b27678442acd1c273dba99e250efdc6feebdb10</dd>
+<dt>Tx approve</dt><dd id="approveTx">-</dd>
+<dt>Tx liquidity</dt><dd id="lpTx">-</dd>
+</dl>
+<p>Test QMS, test USDC, dan LP token tidak bernilai uang. Ada dua fee transaksi kecil; angka final yang berlaku tampil di MetaMask.</p>
+</section></main>
+<script>
+(() => {
+const EXPECTED='0xe42c2c17d2f39bf2abef20d177beacf0cbe3f799',CHAIN='0x4c18';
+const ROUTER='0x59Ca63b6C1e0B42377edB27d93AA9c1a211f1cb1',PAIR='0x4b27678442acd1c273dba99e250efdc6feebdb10',USDC='0xDd4D61DF875cc613E1372c78827a5F4C2741bf11';
+const USDC_AMOUNT=20000n;
+const els={};['connectBtn','checkBtn','approveBtn','lpBtn','copyBtn','status','address','chain','qmsBalance','usdcBalance','allowance','qmsNeeded','approveTx','lpTx'].forEach(id=>els[id]=document.getElementById(id));
+let provider=null,account='',qmsNeeded=0n,approveHash='',lpHash='';
+const setStatus=(t,k='')=>{els.status.textContent=t;els.status.className='status'+(k?' '+k:'')};
+const word=x=>typeof x==='bigint'?x.toString(16).padStart(64,'0'):x.toLowerCase().replace(/^0x/,'').padStart(64,'0');
+const fmt=(v,d)=>{const s=v.toString().padStart(d+1,'0'),w=s.slice(0,-d),f=s.slice(-d).replace(/0+$/,'');return w+(f?'.'+f:'')};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function pick(){const e=window.ethereum;if(!e)return null;if(Array.isArray(e.providers))return e.providers.find(p=>p&&p.isMetaMask)||e.providers[0]||e;return e}
+function refreshProvider(){provider=pick();if(!provider||typeof provider.request!=='function'){els.connectBtn.disabled=true;setStatus('MetaMask tidak terdeteksi. Buka di Quetta yang ada extension MetaMask.','bad');return false}els.connectBtn.disabled=false;if(!account)setStatus('MetaMask terdeteksi. Tap Connect MetaMask.','ok');return true}
+async function call(to,data){return provider.request({method:'eth_call',params:[{to,data},'latest']})}
+async function refresh(){
+ const chainId=await provider.request({method:'eth_chainId'});
+ els.chain.textContent=parseInt(chainId,16)+' ('+chainId+')'+(chainId.toLowerCase()===CHAIN?' · QMS Testnet':' · bukan QMS');
+ if(!account||chainId.toLowerCase()!==CHAIN)return{chainId,qms:0n,usdc:0n,allow:0n};
+ const qms=BigInt(await provider.request({method:'eth_getBalance',params:[account,'latest']}));
+ const usdc=BigInt(await call(USDC,'0x70a08231'+word(account)));
+ const allow=BigInt(await call(USDC,'0xdd62ed3e'+word(account)+word(ROUTER)));
+ const reserves=await call(PAIR,'0x0902f1ac');const h=reserves.replace(/^0x/,'');
+ const rQms=BigInt('0x'+h.slice(0,64)),rUsdc=BigInt('0x'+h.slice(64,128));
+ qmsNeeded=USDC_AMOUNT*rQms/rUsdc;
+ els.qmsBalance.textContent=fmt(qms,18)+' QMS';els.usdcBalance.textContent=fmt(usdc,6)+' USDC';els.allowance.textContent=fmt(allow,6)+' USDC';els.qmsNeeded.textContent='sekitar '+fmt(qmsNeeded,18)+' QMS';
+ return{chainId,qms,usdc,allow};
+}
+function guard(state){
+ if(account.toLowerCase()!==EXPECTED)throw new Error('Akun aktif bukan EOA utama Bos.');
+ if(state.chainId.toLowerCase()!==CHAIN)throw new Error('Chain aktif bukan QMS Testnet 19480.');
+ if(state.usdc<USDC_AMOUNT)throw new Error('Saldo USDC kurang dari 0,02.');
+ if(state.qms<qmsNeeded+100000000000000n)throw new Error('Saldo QMS tidak cukup untuk liquidity plus gas.');
+}
+async function doConnect(){
+ if(!refreshProvider())return;
+ try{els.connectBtn.disabled=true;setStatus('Menunggu approve connect di MetaMask…');
+  const accounts=await provider.request({method:'eth_requestAccounts'});account=accounts&&accounts[0]?accounts[0]:'';
+  if(!account)throw new Error('MetaMask tidak mengembalikan alamat.');
+  els.address.textContent=account;const state=await refresh();const ok=account.toLowerCase()===EXPECTED&&state.chainId.toLowerCase()===CHAIN;
+  els.checkBtn.disabled=!ok;setStatus(ok?'Connect benar. Lanjut cek saldo dan kebutuhan QMS.':'Akun atau chain belum benar. Pakai EOA utama di QMS Testnet 19480.',ok?'ok':'bad');
+ }catch(e){setStatus('Connect gagal/dibatalkan: '+(e&&e.message?e.message:String(e)),'bad')}finally{els.connectBtn.disabled=false}
+}
+async function doCheck(){
+ try{els.checkBtn.disabled=true;setStatus('Mengecek saldo, allowance, dan reserves pool…');const state=await refresh();guard(state);
+  els.approveBtn.disabled=state.allow>=USDC_AMOUNT;els.lpBtn.disabled=state.allow<USDC_AMOUNT;
+  setStatus(state.allow>=USDC_AMOUNT?'Allowance sudah cukup. Langsung tap Add liquidity.':'Siap. Deposit sekitar '+fmt(qmsNeeded,18)+' QMS + 0,02 USDC. Tap Approve 0,02 USDC.','ok');
+ }catch(e){setStatus('Cek gagal: '+(e&&e.message?e.message:String(e)),'bad')}finally{els.checkBtn.disabled=false}
+}
+async function waitReceipt(hash,label){
+ for(let i=0;i<36;i++){const r=await provider.request({method:'eth_getTransactionReceipt',params:[hash]});
+  if(r){if(r.status!=='0x1')throw new Error(label+' gagal on-chain.');return r}
+  setStatus(label+' terkirim, menunggu masuk blok…');await sleep(5000)}
+ throw new Error(label+' belum masuk blok setelah 3 menit. Jangan kirim ulang, kabari Muse.');
+}
+async function doApprove(){
+ try{els.approveBtn.disabled=true;const state=await refresh();guard(state);
+  if(state.allow>=USDC_AMOUNT){els.lpBtn.disabled=false;setStatus('Allowance sudah cukup. Tap Add liquidity.','ok');return}
+  setStatus('Menunggu confirm approve tepat 0,02 USDC di MetaMask…');
+  approveHash=await provider.request({method:'eth_sendTransaction',params:[{from:account,to:USDC,value:'0x0',data:'0x095ea7b3'+word(ROUTER)+word(USDC_AMOUNT)}]});
+  els.approveTx.textContent=approveHash;await waitReceipt(approveHash,'Approve');
+  const next=await refresh();if(next.allow<USDC_AMOUNT)throw new Error('Allowance belum terbaca cukup sesudah approve.');
+  els.lpBtn.disabled=false;setStatus('Approve 0,02 USDC berhasil. Sekarang tap Add liquidity.','ok');
+ }catch(e){setStatus('Approve gagal/dibatalkan: '+(e&&e.message?e.message:String(e)),'bad');els.approveBtn.disabled=false}
+}
+async function doLp(){
+ try{els.lpBtn.disabled=true;const state=await refresh();guard(state);
+  if(state.allow<USDC_AMOUNT)throw new Error('Approve 0,02 USDC dulu.');
+  const value=qmsNeeded*101n/100n,ethMin=qmsNeeded*98n/100n,deadline=BigInt(Math.floor(Date.now()/1000)+1200);
+  const data='0xf305d719'+word(USDC)+word(USDC_AMOUNT)+word(USDC_AMOUNT*99n/100n)+word(ethMin)+word(EXPECTED)+word(deadline);
+  setStatus('Menunggu confirm add liquidity di MetaMask. Deposit sekitar '+fmt(qmsNeeded,18)+' QMS + 0,02 USDC…');
+  lpHash=await provider.request({method:'eth_sendTransaction',params:[{from:account,to:ROUTER,value:'0x'+value.toString(16),data}]});
+  els.lpTx.textContent=lpHash;els.copyBtn.disabled=false;await waitReceipt(lpHash,'Add liquidity');await refresh();
+  setStatus('Add liquidity berhasil. Salin hasil untuk Muse supaya LP token diverifikasi.','ok');
+ }catch(e){setStatus('Add liquidity gagal/dibatalkan: '+(e&&e.message?e.message:String(e)),'bad');els.lpBtn.disabled=false}
+}
+async function doCopy(){
+ const text=['QMS liquidity terkirim','Alamat: '+account,'Chain ID: 19480','Deposit: sekitar '+fmt(qmsNeeded,18)+' QMS + 0,02 USDC','Tx approve: '+(approveHash||'-'),'Tx liquidity: '+(lpHash||'-')].join('\n');
+ try{await navigator.clipboard.writeText(text)}catch(_){const a=document.createElement('textarea');a.value=text;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
+ setStatus('Hasil tersalin. Tempel ke chat Muse.','ok');
+}
+els.connectBtn.addEventListener('click',doConnect);els.checkBtn.addEventListener('click',doCheck);els.approveBtn.addEventListener('click',doApprove);els.lpBtn.addEventListener('click',doLp);els.copyBtn.addEventListener('click',doCopy);
+window.addEventListener('ethereum#initialized',refreshProvider,{once:true});window.addEventListener('pageshow',refreshProvider);refreshProvider();setTimeout(refreshProvider,300);setTimeout(refreshProvider,1200);
+})();
+</script></body></html>
