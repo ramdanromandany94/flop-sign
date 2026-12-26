@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>QMS Testnet — Connect MetaMask</title>
+  <style>
+    :root { --bg:#0d1117; --card:#161c26; --text:#f4f7fb; --muted:#a9b4c6; --line:#2b3547; --accent:#7c5cff; --ok:#35c759; --warn:#ffcc00; --bad:#ff453a; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; padding:20px 14px 36px; color:var(--text); background:radial-gradient(circle at top,#2a2350 0,#0d1117 55%); font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+    main { width:min(680px,100%); margin:0 auto; }
+    .card { background:rgba(22,28,38,.97); border:1px solid var(--line); border-radius:22px; padding:22px; box-shadow:0 18px 50px rgba(0,0,0,.35); }
+    .badge { display:inline-block; padding:6px 10px; border:1px solid var(--line); border-radius:999px; color:var(--muted); font-size:13px; margin-bottom:14px; }
+    h1 { margin:0 0 8px; font-size:clamp(30px,7vw,44px); line-height:1.05; }
+    p, li { color:var(--muted); line-height:1.6; }
+    ol { padding-left:22px; }
+    .safe { border:1px solid rgba(53,199,89,.45); background:rgba(53,199,89,.09); border-radius:16px; padding:14px 16px; margin:18px 0; }
+    .safe strong { color:#8ff0a4; }
+    button, a.button { display:block; width:100%; border:0; border-radius:16px; padding:16px 18px; margin-top:12px; font-size:17px; font-weight:750; text-align:center; text-decoration:none; cursor:pointer; background:var(--accent); color:white; }
+    button.secondary, a.button.secondary { background:#273144; color:var(--text); border:1px solid var(--line); }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    .status { margin-top:18px; padding:14px 16px; border-radius:16px; background:#101722; border:1px solid var(--line); line-height:1.55; overflow-wrap:anywhere; }
+    .status.ok { border-color:rgba(53,199,89,.55); }
+    .status.bad { border-color:rgba(255,69,58,.55); }
+    dl { display:grid; grid-template-columns:140px 1fr; gap:10px 14px; margin:18px 0 0; }
+    dt { color:var(--muted); }
+    dd { margin:0; overflow-wrap:anywhere; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:14px; }
+    code { color:#cfc4ff; overflow-wrap:anywhere; }
+    @media (max-width:520px) { dl { grid-template-columns:1fr; gap:3px; } dd { margin-bottom:8px; } .card { padding:18px; } }
+  </style>
+</head>
+<body>
+<main>
+  <section class="card">
+    <div class="badge">QMS Network Testnet 2 · Chain ID 19480 · 26 Des 2026</div>
+    <h1>Gas QMS Testnet</h1>
+    <p>Halaman setup buatan Muse. Bos connect MetaMask, tambah/pindah ke QMS Testnet, salin alamat EOA, lalu claim faucet resmi.</p>
+
+    <div class="safe">
+      <strong>Nol modal:</strong> halaman ini hanya connect dan tambah network. Tidak ada transaksi, fee, approve token, seed phrase, private key, atau password.
+    </div>
+
+    <ol>
+      <li>Tap <strong>Connect MetaMask</strong>.</li>
+      <li>Tap <strong>Tambah / pindah ke QMS Testnet</strong>, approve di MetaMask.</li>
+      <li>Tap <strong>Salin alamat EOA</strong>.</li>
+      <li>Tap <strong>Buka faucet resmi QMS</strong>, tempel alamat, selesaikan captcha, request <strong>10 QMS</strong>.</li>
+      <li>Kembali ke halaman ini dan tap <strong>Cek saldo</strong>.</li>
+    </ol>
+
+    <button id="connectBtn" type="button">1. Connect MetaMask</button>
+    <button id="networkBtn" type="button" disabled>2. Tambah / pindah ke QMS Testnet</button>
+    <button id="copyBtn" type="button" class="secondary">3. Salin alamat EOA</button>
+    <a class="button secondary" href="https://faucet.testnet.qms.finance/" target="_blank" rel="noopener noreferrer">4. Buka faucet resmi QMS</a>
+    <button id="balanceBtn" type="button" class="secondary" disabled>5. Cek saldo QMS</button>
+    <a id="explorerLink" class="button secondary" href="https://testnet.qmsscan.io/address/0xe42C2C17D2F39Bf2abef20d177BEAcf0cbE3F799" target="_blank" rel="noopener noreferrer">Lihat wallet di QMSScan</a>
+
+    <div id="status" class="status">Mengecek extension MetaMask…</div>
+
+    <dl>
+      <dt>Wallet target</dt><dd>0xe42C2C17D2F39Bf2abef20d177BEAcf0cbE3F799</dd>
+      <dt>Alamat connect</dt><dd id="address">-</dd>
+      <dt>Chain aktif</dt><dd id="chain">-</dd>
+      <dt>Saldo</dt><dd id="balance">-</dd>
+      <dt>RPC</dt><dd>https://rpc.testnet.qms.finance</dd>
+      <dt>Explorer</dt><dd>https://testnet.qmsscan.io</dd>
+    </dl>
+
+    <p>Faucet resmi memberi 10 test QMS per request, maks 4 request/24 jam. Test QMS tidak bernilai uang. Berhenti kalau ada permintaan deposit dana asli atau approve token.</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  const EXPECTED = '0xe42c2c17d2f39bf2abef20d177beacf0cbe3f799';
+  const CHAIN_ID_HEX = '0x4c18';
+  const CHAIN = {
+    chainId: CHAIN_ID_HEX,
+    chainName: 'QMS Testnet',
+    nativeCurrency: { name: 'QMS', symbol: 'QMS', decimals: 18 },
+    rpcUrls: ['https://rpc.testnet.qms.finance'],
+    blockExplorerUrls: ['https://testnet.qmsscan.io']
+  };
+  const els = {
+    connect: document.getElementById('connectBtn'),
+    network: document.getElementById('networkBtn'),
+    copy: document.getElementById('copyBtn'),
+    balanceBtn: document.getElementById('balanceBtn'),
+    status: document.getElementById('status'),
+    address: document.getElementById('address'),
+    chain: document.getElementById('chain'),
+    balance: document.getElementById('balance')
+  };
+  let provider = null;
+  let account = '';
+
+  function setStatus(text, kind = '') {
+    els.status.textContent = text;
+    els.status.className = 'status' + (kind ? ' ' + kind : '');
+  }
+  function pickProvider() {
+    const eth = window.ethereum;
+    if (!eth) return null;
+    if (Array.isArray(eth.providers)) return eth.providers.find(p => p && p.isMetaMask) || eth.providers[0] || eth;
+    return eth;
+  }
+  function refreshProvider() {
+    provider = pickProvider();
+    if (!provider || typeof provider.request !== 'function') {
+      els.connect.disabled = true;
+      setStatus('MetaMask tidak terdeteksi. Buka halaman ini di Quetta yang ada extension MetaMask atau browser bawaan MetaMask.', 'bad');
+      return false;
+    }
+    els.connect.disabled = false;
+    if (!account) setStatus('MetaMask terdeteksi. Tap Connect MetaMask.', 'ok');
+    return true;
+  }
+  async function refreshChain() {
+    if (!provider) return '';
+    const chainId = await provider.request({ method: 'eth_chainId' });
+    els.chain.textContent = parseInt(chainId, 16) + ' (' + chainId + ')' + (chainId.toLowerCase() === CHAIN_ID_HEX ? ' · QMS Testnet' : ' · bukan QMS');
+    return chainId;
+  }
+  function formatQms(weiHex) {
+    const wei = BigInt(weiHex);
+    const whole = wei / 1000000000000000000n;
+    const frac = (wei % 1000000000000000000n).toString().padStart(18, '0').replace(/0+$/, '');
+    return whole.toString() + (frac ? '.' + frac.slice(0, 8) : '') + ' QMS';
+  }
+  async function checkBalance() {
+    if (!provider || !account) return;
+    const chainId = await refreshChain();
+    if (chainId.toLowerCase() !== CHAIN_ID_HEX) {
+      els.balance.textContent = '-';
+      setStatus('MetaMask belum di QMS Testnet. Tap Tambah / pindah ke QMS Testnet dulu.', 'bad');
+      return;
+    }
+    const balance = await provider.request({ method: 'eth_getBalance', params: [account, 'latest'] });
+    els.balance.textContent = formatQms(balance);
+    setStatus(BigInt(balance) > 0n
+      ? 'Saldo QMS sudah masuk. Kabari Muse: saldo masuk, lanjut swap/deploy.'
+      : 'Saldo masih 0 QMS. Claim faucet dulu, tunggu sekitar 10 detik, lalu cek lagi.', BigInt(balance) > 0n ? 'ok' : '');
+  }
+  async function connect() {
+    if (!refreshProvider()) return;
+    try {
+      els.connect.disabled = true;
+      setStatus('Menunggu approve connect di MetaMask…');
+      const accounts = await provider.request({ method: 'eth_requestAccounts' });
+      account = accounts && accounts[0] ? accounts[0] : '';
+      if (!account) throw new Error('MetaMask tidak mengembalikan alamat.');
+      els.address.textContent = account;
+      els.network.disabled = false;
+      els.balanceBtn.disabled = false;
+      await refreshChain();
+      setStatus(account.toLowerCase() === EXPECTED
+        ? 'Connect berhasil dengan EOA utama Bos. Lanjut tambah/pindah network.'
+        : 'Connect berhasil, tetapi akun ini bukan EOA utama Bos. Ganti akun di MetaMask dulu.', account.toLowerCase() === EXPECTED ? 'ok' : 'bad');
+    } catch (err) {
+      setStatus('Connect gagal/dibatalkan: ' + (err && err.message ? err.message : String(err)), 'bad');
+    } finally {
+      els.connect.disabled = false;
+    }
+  }
+  async function addNetwork() {
+    if (!provider || !account) return;
+    try {
+      els.network.disabled = true;
+      setStatus('Menunggu approve tambah/pindah network di MetaMask…');
+      try {
+        await provider.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: CHAIN_ID_HEX }] });
+      } catch (switchErr) {
+        if (switchErr && switchErr.code === 4902) {
+          await provider.request({ method: 'wallet_addEthereumChain', params: [CHAIN] });
+        } else {
+          throw switchErr;
+        }
+      }
+      const chainId = await refreshChain();
+      if (chainId.toLowerCase() !== CHAIN_ID_HEX) throw new Error('Chain aktif belum 19480.');
+      setStatus('Sudah di QMS Testnet. Salin alamat EOA, lalu buka faucet resmi.', 'ok');
+      await checkBalance();
+    } catch (err) {
+      setStatus('Tambah/pindah network gagal/dibatalkan: ' + (err && err.message ? err.message : String(err)), 'bad');
+    } finally {
+      els.network.disabled = false;
+    }
+  }
+  async function copyAddress() {
+    const address = account || '0xe42C2C17D2F39Bf2abef20d177BEAcf0cbE3F799';
+    try {
+      await navigator.clipboard.writeText(address);
+    } catch (_) {
+      const area = document.createElement('textarea');
+      area.value = address;
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand('copy');
+      area.remove();
+    }
+    setStatus('Alamat EOA tersalin: ' + address + '. Tempel di faucet resmi QMS.', 'ok');
+  }
+
+  els.connect.addEventListener('click', connect);
+  els.network.addEventListener('click', addNetwork);
+  els.copy.addEventListener('click', copyAddress);
+  els.balanceBtn.addEventListener('click', () => checkBalance().catch(err => setStatus('Cek saldo gagal: ' + (err && err.message ? err.message : String(err)), 'bad')));
+  window.addEventListener('ethereum#initialized', refreshProvider, { once: true });
+  setTimeout(refreshProvider, 300);
+  setTimeout(refreshProvider, 1200);
+  if (window.ethereum && typeof window.ethereum.on === 'function') {
+    window.ethereum.on('accountsChanged', accounts => {
+      account = accounts && accounts[0] ? accounts[0] : '';
+      els.address.textContent = account || '-';
+      els.network.disabled = !account;
+      els.balanceBtn.disabled = !account;
+      setStatus(account ? 'Akun MetaMask berubah. Pastikan EOA utama Bos yang aktif.' : 'Wallet terputus dari halaman ini.', account ? 'ok' : 'bad');
+    });
+    window.ethereum.on('chainChanged', () => refreshChain().catch(() => {}));
+  }
+})();
+</script>
+</body>
+</html>
