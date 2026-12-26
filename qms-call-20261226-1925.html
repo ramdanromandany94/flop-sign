@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
+<title>QMS Testnet — Panggil Kontrak Counter</title>
+<style>
+:root{--card:#161c26;--text:#f4f7fb;--muted:#a9b4c6;--line:#2b3547;--accent:#7c5cff;--ok:#35c759;--bad:#ff453a}*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:20px 14px 36px;color:var(--text);background:radial-gradient(circle at top,#2a2350 0,#0d1117 55%);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{width:min(680px,100%);margin:0 auto}.card{background:rgba(22,28,38,.97);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.badge{display:inline-block;padding:6px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:13px;margin-bottom:14px}
+h1{margin:0 0 8px;font-size:clamp(30px,7vw,44px);line-height:1.05}p,li{color:var(--muted);line-height:1.6}ol{padding-left:22px}
+.safe{border:1px solid rgba(53,199,89,.45);background:rgba(53,199,89,.09);border-radius:16px;padding:14px 16px;margin:18px 0}.safe strong{color:#8ff0a4}
+button,a.button{display:block;width:100%;border:0;border-radius:16px;padding:16px 18px;margin-top:12px;font-size:17px;font-weight:750;text-align:center;text-decoration:none;cursor:pointer;background:var(--accent);color:white}
+button.secondary,a.button.secondary{background:#273144;color:var(--text);border:1px solid var(--line)}button:disabled{opacity:.45;cursor:not-allowed}
+.status{margin-top:18px;padding:14px 16px;border-radius:16px;background:#101722;border:1px solid var(--line);line-height:1.55;overflow-wrap:anywhere}.status.ok{border-color:rgba(53,199,89,.55)}.status.bad{border-color:rgba(255,69,58,.55)}
+dl{display:grid;grid-template-columns:160px 1fr;gap:10px 14px;margin:18px 0 0}dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px}
+@media(max-width:520px){dl{grid-template-columns:1fr;gap:3px}dd{margin-bottom:8px}.card{padding:18px}}
+</style></head><body><main><section class="card">
+<div class="badge">QMS Testnet 2 · Chain ID 19480 · 26 Des 2026</div>
+<h1>Panggil Kontrak Counter</h1>
+<p>Halaman buatan Muse untuk memanggil kontrak counter Bos sekali. Bos sign sendiri di MetaMask.</p>
+<div class="safe"><strong>Preview tetap:</strong> panggil kontrak <strong>0x3837…9c34</strong> sekali, counter naik dari 0 ke 1, tanpa kirim QMS dan tanpa approve token. Estimasi fee sekitar <strong>0,0000047 QMS</strong>. Berhenti kalau MetaMask meminta transfer QMS atau network bukan QMS Testnet.</div>
+<ol>
+<li>Tap <strong>Connect MetaMask</strong>.</li>
+<li>Tap <strong>Cek saldo</strong>.</li>
+<li>Tap <strong>Panggil kontrak counter</strong>, confirm di MetaMask.</li>
+<li>Tunggu tx sukses, lalu salin hasil untuk Muse.</li>
+</ol>
+<button id="connectBtn" type="button">1. Connect MetaMask</button>
+<button id="checkBtn" type="button" class="secondary" disabled>2. Cek saldo</button>
+<button id="deployBtn" type="button" disabled>3. Panggil kontrak counter</button>
+<button id="copyBtn" type="button" class="secondary" disabled>4. Salin hasil untuk Muse</button>
+<a class="button secondary" href="https://testnet.qmsscan.io/address/0xe42C2C17D2F39Bf2abef20d177BEAcf0cbE3F799" target="_blank" rel="noopener noreferrer">Lihat wallet di QMSScan</a>
+<div id="status" class="status">Memuat halaman panggil kontrak…</div>
+<dl>
+<dt>Wallet target</dt><dd>0xe42C2C17D2F39Bf2abef20d177BEAcf0cbE3F799</dd>
+<dt>Alamat connect</dt><dd id="address">-</dd>
+<dt>Chain aktif</dt><dd id="chain">-</dd>
+<dt>Saldo QMS</dt><dd id="balance">-</dd>
+<dt>Kontrak counter</dt><dd>0x3837216a9b5490786c96c1981567159ac1e89c34</dd>
+<dt>Counter sebelum</dt><dd id="contract">0</dd>
+<dt>Tx panggil</dt><dd id="txhash">-</dd>
+</dl>
+<p>Kontrak hanya menyimpan counter. Panggilan ini menambah counter dari 0 menjadi 1.</p>
+</section></main>
+<script>
+(() => {
+const EXPECTED='0xe42c2c17d2f39bf2abef20d177beacf0cbe3f799',CHAIN='0x4c18';
+const CONTRACT='0x3837216a9b5490786c96c1981567159ac1e89c34';
+const els={};['connectBtn','checkBtn','deployBtn','copyBtn','status','address','chain','balance','contract','txhash'].forEach(id=>els[id]=document.getElementById(id));
+let provider=null,account='',txHash='',contract='';
+const setStatus=(t,k='')=>{els.status.textContent=t;els.status.className='status'+(k?' '+k:'')};
+const fmt=v=>{const s=v.toString().padStart(19,'0'),w=s.slice(0,-18),f=s.slice(-18).replace(/0+$/,'');return w+(f?'.'+f:'')};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function pick(){const e=window.ethereum;if(!e)return null;if(Array.isArray(e.providers))return e.providers.find(p=>p&&p.isMetaMask)||e.providers[0]||e;return e}
+function refreshProvider(){provider=pick();if(!provider||typeof provider.request!=='function'){els.connectBtn.disabled=true;setStatus('MetaMask tidak terdeteksi. Buka di Quetta yang ada extension MetaMask.','bad');return false}els.connectBtn.disabled=false;if(!account)setStatus('MetaMask terdeteksi. Tap Connect MetaMask.','ok');return true}
+async function refresh(){
+ const chainId=await provider.request({method:'eth_chainId'});
+ els.chain.textContent=parseInt(chainId,16)+' ('+chainId+')'+(chainId.toLowerCase()===CHAIN?' · QMS Testnet':' · bukan QMS');
+ let balance=0n;
+ if(account&&chainId.toLowerCase()===CHAIN){balance=BigInt(await provider.request({method:'eth_getBalance',params:[account,'latest']}));els.balance.textContent=fmt(balance)+' QMS'}
+ else els.balance.textContent='-';
+ return{chainId,balance};
+}
+function guard(state){
+ if(account.toLowerCase()!==EXPECTED)throw new Error('Akun aktif bukan EOA utama Bos.');
+ if(state.chainId.toLowerCase()!==CHAIN)throw new Error('Chain aktif bukan QMS Testnet 19480.');
+ if(state.balance<100000000000000n)throw new Error('Saldo QMS tidak cukup untuk fee panggil kontrak.');
+}
+async function doConnect(){
+ if(!refreshProvider())return;
+ try{els.connectBtn.disabled=true;setStatus('Menunggu approve connect di MetaMask…');
+  const accounts=await provider.request({method:'eth_requestAccounts'});account=accounts&&accounts[0]?accounts[0]:'';
+  if(!account)throw new Error('MetaMask tidak mengembalikan alamat.');
+  els.address.textContent=account;const state=await refresh();const ok=account.toLowerCase()===EXPECTED&&state.chainId.toLowerCase()===CHAIN;
+  els.checkBtn.disabled=!ok;setStatus(ok?'Connect benar. Lanjut cek saldo.':'Akun atau chain belum benar. Pakai EOA utama di QMS Testnet 19480.',ok?'ok':'bad');
+ }catch(e){setStatus('Connect gagal/dibatalkan: '+(e&&e.message?e.message:String(e)),'bad')}finally{els.connectBtn.disabled=false}
+}
+async function doCheck(){
+ try{els.checkBtn.disabled=true;const state=await refresh();guard(state);els.deployBtn.disabled=false;
+  setStatus('Siap panggil kontrak. Saldo '+fmt(state.balance)+' QMS, estimasi fee sekitar 0,0000047 QMS. Tap Panggil kontrak counter.','ok');
+ }catch(e){setStatus('Cek gagal: '+(e&&e.message?e.message:String(e)),'bad')}finally{els.checkBtn.disabled=false}
+}
+async function doDeploy(){
+ try{els.deployBtn.disabled=true;const state=await refresh();guard(state);
+  setStatus('Menunggu confirm panggil kontrak di MetaMask. Pastikan tidak ada transfer QMS, hanya network fee…');
+  txHash=await provider.request({method:'eth_sendTransaction',params:[{from:account,to:CONTRACT,value:'0x0',data:'0x'}]});
+  els.txhash.textContent=txHash;els.copyBtn.disabled=false;
+  for(let i=0;i<36;i++){
+   const r=await provider.request({method:'eth_getTransactionReceipt',params:[txHash]});
+   if(r){if(r.status!=='0x1')throw new Error('Panggil kontrak gagal on-chain.');contract=CONTRACT;els.contract.textContent='1 sesudah tx sukses';await refresh();
+    setStatus('Panggil kontrak berhasil. Counter seharusnya naik ke 1. Salin hasil untuk Muse.','ok');return}
+   setStatus('Tx terkirim, menunggu masuk blok…');await sleep(5000);
+  }
+  throw new Error('Tx belum masuk blok setelah 3 menit. Jangan kirim ulang, kabari Muse.');
+ }catch(e){setStatus('Panggil kontrak gagal/dibatalkan: '+(e&&e.message?e.message:String(e)),'bad');els.deployBtn.disabled=false}
+}
+async function doCopy(){
+ const text=['QMS counter terpanggil','Alamat: '+account,'Chain ID: 19480','Kontrak: '+CONTRACT,'Tx panggil: '+(txHash||'-')].join('\n');
+ try{await navigator.clipboard.writeText(text)}catch(_){const a=document.createElement('textarea');a.value=text;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
+ setStatus('Hasil tersalin. Tempel ke chat Muse.','ok');
+}
+els.connectBtn.addEventListener('click',doConnect);els.checkBtn.addEventListener('click',doCheck);els.deployBtn.addEventListener('click',doDeploy);els.copyBtn.addEventListener('click',doCopy);
+window.addEventListener('ethereum#initialized',refreshProvider,{once:true});window.addEventListener('pageshow',refreshProvider);refreshProvider();setTimeout(refreshProvider,300);setTimeout(refreshProvider,1200);
+})();
+</script></body></html>
