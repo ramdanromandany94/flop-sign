@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Tes Connect MetaMask</title>
+  <style>
+    :root { color-scheme: dark; --bg:#10131a; --card:#1a1f2b; --text:#f5f7fb; --muted:#aeb8c8; --line:#30384a; --accent:#f6851b; --ok:#35c759; --warn:#ffcc00; --bad:#ff453a; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; background:radial-gradient(circle at top,#26324d 0,#10131a 52%); color:var(--text); font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; padding:20px 14px 36px; }
+    main { width:min(680px,100%); margin:0 auto; }
+    .card { background:rgba(26,31,43,.96); border:1px solid var(--line); border-radius:22px; padding:22px; box-shadow:0 18px 50px rgba(0,0,0,.35); }
+    h1 { margin:0 0 8px; font-size:clamp(28px,7vw,42px); line-height:1.05; }
+    p { color:var(--muted); line-height:1.55; }
+    .badge { display:inline-block; padding:6px 10px; border:1px solid var(--line); border-radius:999px; color:var(--muted); font-size:13px; margin-bottom:14px; }
+    .safe { border:1px solid rgba(53,199,89,.45); background:rgba(53,199,89,.09); border-radius:16px; padding:14px 16px; margin:18px 0; }
+    .safe strong { color:#8ff0a4; }
+    .warn { border-color:rgba(255,204,0,.45); background:rgba(255,204,0,.08); }
+    .warn strong { color:#ffe27a; }
+    button { width:100%; border:0; border-radius:16px; padding:16px 18px; margin-top:12px; font-size:17px; font-weight:750; cursor:pointer; background:var(--accent); color:#16100a; }
+    button.secondary { background:#2b3448; color:var(--text); border:1px solid var(--line); }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    .status { margin-top:18px; padding:14px 16px; border-radius:16px; background:#121722; border:1px solid var(--line); line-height:1.5; overflow-wrap:anywhere; }
+    .status.ok { border-color:rgba(53,199,89,.55); }
+    .status.bad { border-color:rgba(255,69,58,.55); }
+    dl { display:grid; grid-template-columns:130px 1fr; gap:10px 14px; margin:18px 0 0; }
+    dt { color:var(--muted); }
+    dd { margin:0; overflow-wrap:anywhere; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:14px; }
+    pre { white-space:pre-wrap; overflow-wrap:anywhere; background:#0d1119; border:1px solid var(--line); border-radius:16px; padding:14px; color:#dbe4f5; font-size:13px; line-height:1.5; }
+    .hidden { display:none; }
+    ol { color:var(--muted); line-height:1.65; padding-left:22px; }
+    code { color:#ffd2a6; }
+    @media (max-width:520px) { dl { grid-template-columns:1fr; gap:3px; } dd { margin-bottom:8px; } .card { padding:18px; } }
+  </style>
+</head>
+<body>
+<main>
+  <section class="card">
+    <div class="badge">Halaman tes buatan Muse · 26 Des 2026 18:48 WIB</div>
+    <h1>Tes Connect MetaMask</h1>
+    <p>Halaman ini membuktikan cara yang sama seperti sign page SubWallet: Bos membuka halaman di browser yang punya extension MetaMask, Bos connect dan sign sendiri, lalu signature dikirim kembali ke Muse.</p>
+
+    <div class="safe">
+      <strong>Aman:</strong> hanya connect wallet dan sign pesan tes. Tidak ada transaksi, tidak ada fee, tidak ada approve token, dan halaman ini tidak pernah meminta seed phrase, private key, atau password.
+    </div>
+
+    <ol>
+      <li>Buka halaman ini di <strong>Quetta</strong> yang ada extension MetaMask, atau browser bawaan MetaMask.</li>
+      <li>Tap <strong>Connect MetaMask</strong>, lalu approve di MetaMask.</li>
+      <li>Tap <strong>Sign pesan tes</strong>, lalu approve tanda tangan pesan.</li>
+      <li>Tap <strong>Salin hasil</strong> dan tempel hasilnya ke chat Muse.</li>
+    </ol>
+
+    <button id="connectBtn" type="button">Connect MetaMask</button>
+    <button id="signBtn" type="button" class="secondary" disabled>Sign pesan tes</button>
+    <button id="copyBtn" type="button" class="secondary hidden">Salin hasil untuk Muse</button>
+
+    <div id="status" class="status">Mengecek extension MetaMask…</div>
+
+    <dl>
+      <dt>Provider</dt><dd id="provider">-</dd>
+      <dt>Alamat</dt><dd id="address">-</dd>
+      <dt>Jaringan</dt><dd id="network">-</dd>
+      <dt>Chain ID</dt><dd id="chainId">-</dd>
+      <dt>Wallet cocok</dt><dd id="match">-</dd>
+    </dl>
+
+    <h2>Pesan yang ditandatangani</h2>
+    <pre id="message"></pre>
+
+    <div id="signatureBox" class="hidden">
+      <h2>Signature</h2>
+      <pre id="signature"></pre>
+    </div>
+
+    <div class="safe warn">
+      <strong>Berhenti kalau MetaMask menampilkan transaksi, transfer, atau approve token.</strong> Tes ini seharusnya hanya menampilkan permintaan connect dan tanda tangan pesan.
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const EXPECTED = '0xe42c2c17d2f39bf2abef20d177beacf0cbE3f799'.toLowerCase();
+  const MESSAGE = [
+    'Tes connect MetaMask Muse',
+    'Tanggal: 26 Des 2026 18:48 WIB',
+    'Tujuan: membuktikan extension MetaMask bisa connect dan sign lewat sign page.',
+    'Tanpa transaksi, tanpa fee, tanpa approve token.'
+  ].join('\n');
+
+  const els = {
+    connect: document.getElementById('connectBtn'),
+    sign: document.getElementById('signBtn'),
+    copy: document.getElementById('copyBtn'),
+    status: document.getElementById('status'),
+    provider: document.getElementById('provider'),
+    address: document.getElementById('address'),
+    network: document.getElementById('network'),
+    chainId: document.getElementById('chainId'),
+    match: document.getElementById('match'),
+    message: document.getElementById('message'),
+    signatureBox: document.getElementById('signatureBox'),
+    signature: document.getElementById('signature')
+  };
+
+  let provider = null;
+  let account = '';
+  let chainIdHex = '';
+  let signature = '';
+
+  els.message.textContent = MESSAGE;
+
+  function setStatus(text, kind = '') {
+    els.status.textContent = text;
+    els.status.className = 'status' + (kind ? ' ' + kind : '');
+  }
+
+  function networkName(hex) {
+    const id = parseInt(hex, 16);
+    const names = {
+      1: 'Ethereum Mainnet',
+      56: 'BNB Smart Chain',
+      137: 'Polygon',
+      8453: 'Base',
+      84532: 'Base Sepolia',
+      11155111: 'Ethereum Sepolia',
+      77410: 'RWA Chain Testnet'
+    };
+    return names[id] || 'Jaringan lain';
+  }
+
+  function pickProvider() {
+    const eth = window.ethereum;
+    if (!eth) return null;
+    if (Array.isArray(eth.providers)) {
+      return eth.providers.find(p => p && p.isMetaMask) || eth.providers[0] || eth;
+    }
+    return eth;
+  }
+
+  function refreshProvider() {
+    provider = pickProvider();
+    if (!provider || typeof provider.request !== 'function') {
+      els.provider.textContent = 'Tidak terdeteksi';
+      els.connect.disabled = true;
+      setStatus('MetaMask tidak terdeteksi di browser ini. Buka link yang sama di Quetta yang ada extension MetaMask atau di browser bawaan MetaMask, lalu refresh halaman.', 'bad');
+      return false;
+    }
+    els.provider.textContent = provider.isMetaMask ? 'MetaMask terdeteksi' : 'Wallet EVM terdeteksi (bukan terkonfirmasi MetaMask)';
+    els.connect.disabled = false;
+    if (!account) setStatus('MetaMask terdeteksi. Tap Connect MetaMask untuk mulai.', 'ok');
+    return true;
+  }
+
+  async function refreshChain() {
+    if (!provider) return;
+    chainIdHex = await provider.request({ method: 'eth_chainId' });
+    const id = parseInt(chainIdHex, 16);
+    els.chainId.textContent = `${id} (${chainIdHex})`;
+    els.network.textContent = networkName(chainIdHex);
+  }
+
+  function showAccount() {
+    els.address.textContent = account || '-';
+    els.match.textContent = account
+      ? (account.toLowerCase() === EXPECTED ? 'Ya, EOA utama Bos' : 'Tidak, ini akun lain')
+      : '-';
+    els.sign.disabled = !account;
+  }
+
+  function utf8ToHex(text) {
+    const bytes = new TextEncoder().encode(text);
+    return '0x' + Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  async function connect() {
+    if (!refreshProvider()) return;
+    try {
+      els.connect.disabled = true;
+      setStatus('Menunggu approve connect di MetaMask…');
+      const accounts = await provider.request({ method: 'eth_requestAccounts' });
+      account = accounts && accounts[0] ? accounts[0] : '';
+      await refreshChain();
+      showAccount();
+      if (!account) throw new Error('MetaMask tidak mengembalikan alamat wallet.');
+      setStatus(account.toLowerCase() === EXPECTED
+        ? 'Connect berhasil dengan EOA utama Bos. Lanjut tap Sign pesan tes.'
+        : 'Connect berhasil, tetapi akun yang dipilih bukan EOA utama Bos. Ganti akun di MetaMask kalau mau memakai EOA utama.', 'ok');
+    } catch (err) {
+      setStatus('Connect gagal atau dibatalkan: ' + (err && err.message ? err.message : String(err)), 'bad');
+    } finally {
+      els.connect.disabled = false;
+    }
+  }
+
+  async function signMessage() {
+    if (!provider || !account) return;
+    try {
+      els.sign.disabled = true;
+      setStatus('Menunggu approve tanda tangan pesan di MetaMask…');
+      signature = await provider.request({
+        method: 'personal_sign',
+        params: [utf8ToHex(MESSAGE), account]
+      });
+      els.signature.textContent = signature;
+      els.signatureBox.classList.remove('hidden');
+      els.copy.classList.remove('hidden');
+      setStatus('Sign berhasil. Tap Salin hasil untuk Muse, lalu tempel ke chat.', 'ok');
+    } catch (err) {
+      setStatus('Sign gagal atau dibatalkan: ' + (err && err.message ? err.message : String(err)), 'bad');
+    } finally {
+      els.sign.disabled = !account;
+    }
+  }
+
+  async function copyResult() {
+    const result = [
+      'Hasil tes connect MetaMask',
+      'Alamat: ' + account,
+      'Chain ID: ' + parseInt(chainIdHex, 16) + ' (' + chainIdHex + ')',
+      'Jaringan: ' + networkName(chainIdHex),
+      'Pesan:',
+      MESSAGE,
+      'Signature: ' + signature
+    ].join('\n');
+    try {
+      await navigator.clipboard.writeText(result);
+      setStatus('Hasil tersalin. Tempel ke chat Muse ya Bos.', 'ok');
+    } catch (_) {
+      const area = document.createElement('textarea');
+      area.value = result;
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand('copy');
+      area.remove();
+      setStatus('Hasil tersalin. Tempel ke chat Muse ya Bos.', 'ok');
+    }
+  }
+
+  els.connect.addEventListener('click', connect);
+  els.sign.addEventListener('click', signMessage);
+  els.copy.addEventListener('click', copyResult);
+
+  window.addEventListener('ethereum#initialized', refreshProvider, { once: true });
+  setTimeout(refreshProvider, 300);
+  setTimeout(refreshProvider, 1200);
+
+  if (window.ethereum && typeof window.ethereum.on === 'function') {
+    window.ethereum.on('accountsChanged', accounts => {
+      account = accounts && accounts[0] ? accounts[0] : '';
+      signature = '';
+      els.signatureBox.classList.add('hidden');
+      els.copy.classList.add('hidden');
+      showAccount();
+      setStatus(account ? 'Akun MetaMask berubah. Silakan sign pesan tes lagi.' : 'Wallet terputus dari halaman ini.', account ? 'ok' : 'bad');
+    });
+    window.ethereum.on('chainChanged', async () => {
+      try { await refreshChain(); } catch (_) {}
+    });
+  }
+})();
+</script>
+</body>
+</html>
