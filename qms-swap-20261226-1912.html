@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>QMS Testnet — Swap 0,1 QMS ke USDC</title>
+<style>
+:root{--bg:#0d1117;--card:#161c26;--text:#f4f7fb;--muted:#a9b4c6;--line:#2b3547;--accent:#7c5cff;--ok:#35c759;--bad:#ff453a}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:20px 14px 36px;color:var(--text);background:radial-gradient(circle at top,#2a2350 0,#0d1117 55%);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{width:min(680px,100%);margin:0 auto}.card{background:rgba(22,28,38,.97);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.badge{display:inline-block;padding:6px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:13px;margin-bottom:14px}
+h1{margin:0 0 8px;font-size:clamp(30px,7vw,44px);line-height:1.05}p,li{color:var(--muted);line-height:1.6}ol{padding-left:22px}
+.safe{border:1px solid rgba(53,199,89,.45);background:rgba(53,199,89,.09);border-radius:16px;padding:14px 16px;margin:18px 0}.safe strong{color:#8ff0a4}
+button,a.button{display:block;width:100%;border:0;border-radius:16px;padding:16px 18px;margin-top:12px;font-size:17px;font-weight:750;text-align:center;text-decoration:none;cursor:pointer;background:var(--accent);color:white}
+button.secondary,a.button.secondary{background:#273144;color:var(--text);border:1px solid var(--line)}button:disabled{opacity:.45;cursor:not-allowed}
+.status{margin-top:18px;padding:14px 16px;border-radius:16px;background:#101722;border:1px solid var(--line);line-height:1.55;overflow-wrap:anywhere}.status.ok{border-color:rgba(53,199,89,.55)}.status.bad{border-color:rgba(255,69,58,.55)}
+dl{display:grid;grid-template-columns:150px 1fr;gap:10px 14px;margin:18px 0 0}dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px}
+@media(max-width:520px){dl{grid-template-columns:1fr;gap:3px}dd{margin-bottom:8px}.card{padding:18px}}
+</style>
+</head>
+<body>
+<main><section class="card">
+<div class="badge">QMS Testnet 2 · Chain ID 19480 · 26 Des 2026</div>
+<h1>Swap QMS ke USDC</h1>
+<p>Halaman transaksi buatan Muse untuk satu swap kecil di QWAP. Bos yang approve dan sign sendiri di MetaMask.</p>
+<div class="safe"><strong>Preview tetap:</strong> bayar <strong>0,1 test QMS</strong>, terima test USDC, slippage maksimum 1%. Tidak ada approve token karena yang dibayar QMS native. Berhenti kalau MetaMask menampilkan jumlah, network, atau penerima yang berbeda.</div>
+<ol>
+<li>Tap <strong>Connect MetaMask</strong>, pastikan EOA utama dan chain 19480.</li>
+<li>Tap <strong>Cek quote terbaru</strong>.</li>
+<li>Kalau quote masuk akal, tap <strong>Swap 0,1 QMS</strong>, lalu periksa popup MetaMask sebelum confirm.</li>
+<li>Setelah transaksi terkirim, salin hasilnya untuk Muse.</li>
+</ol>
+<button id="connectBtn" type="button">1. Connect MetaMask</button>
+<button id="quoteBtn" type="button" class="secondary" disabled>2. Cek quote terbaru</button>
+<button id="swapBtn" type="button" disabled>3. Swap 0,1 QMS ke USDC</button>
+<button id="copyBtn" type="button" class="secondary" disabled>4. Salin hasil untuk Muse</button>
+<a class="button secondary" href="https://testnet.qmsscan.io/address/0xe42C2C17D2F39Bf2abef20d177BEAcf0cbE3F799" target="_blank" rel="noopener noreferrer">Lihat wallet di QMSScan</a>
+<div id="status" class="status">Memuat halaman swap versi perbaikan…</div>
+<dl>
+<dt>Wallet target</dt><dd>0xe42C2C17D2F39Bf2abef20d177BEAcf0cbE3F799</dd>
+<dt>Alamat connect</dt><dd id="address">-</dd>
+<dt>Chain aktif</dt><dd id="chain">-</dd>
+<dt>Saldo</dt><dd id="balance">-</dd>
+<dt>Bayar</dt><dd>0,1 QMS</dd>
+<dt>Quote USDC</dt><dd id="quoteOut">belum dicek</dd>
+<dt>Minimum diterima</dt><dd id="minimum">belum dicek</dd>
+<dt>Router QWAP</dt><dd>0x59Ca63b6C1e0B42377edB27d93AA9c1a211f1cb1</dd>
+<dt>Pool WQMS/USDC</dt><dd>0x4b27678442acd1c273dba99e250efdc6feebdb10</dd>
+<dt>Tx hash</dt><dd id="txhash">-</dd>
+</dl>
+<p>Test QMS dan test USDC tidak bernilai uang. Estimasi fee saat halaman dibuat sekitar 0,000014 QMS, tetapi angka final yang berlaku adalah yang tampil di MetaMask.</p>
+</section></main>
+<script>
+(() => {
+  const EXPECTED='0xe42c2c17d2f39bf2abef20d177beacf0cbe3f799';
+  const CHAIN_ID_HEX='0x4c18';
+  const ROUTER='0x59Ca63b6C1e0B42377edB27d93AA9c1a211f1cb1';
+  const WQMS='0x9AA510295aC664A3d5A3182a3eFe959DE2B12c34';
+  const USDC='0xDd4D61DF875cc613E1372c78827a5F4C2741bf11';
+  const AMOUNT=100000000000000000n;
+  const els={connect:document.getElementById('connectBtn'),quote:document.getElementById('quoteBtn'),swap:document.getElementById('swapBtn'),copy:document.getElementById('copyBtn'),status:document.getElementById('status'),address:document.getElementById('address'),chain:document.getElementById('chain'),balance:document.getElementById('balance'),quoteOut:document.getElementById('quoteOut'),minimum:document.getElementById('minimum'),txhash:document.getElementById('txhash')};
+  let provider=null,account='',quoteOut=0n,minOut=0n,txHash='';
+  const setStatus=(text,kind='')=>{els.status.textContent=text;els.status.className='status'+(kind?' '+kind:'')};
+  const word=x=>typeof x==='bigint'?x.toString(16).padStart(64,'0'):x.toLowerCase().replace(/^0x/,'').padStart(64,'0');
+  const fmt=(v,dec)=>{const s=v.toString().padStart(dec+1,'0');const whole=s.slice(0,-dec);const frac=s.slice(-dec).replace(/0+$/,'');return whole+(frac?'.'+frac:'')};
+  function pickProvider(){const eth=window.ethereum;if(!eth)return null;if(Array.isArray(eth.providers))return eth.providers.find(p=>p&&p.isMetaMask)||eth.providers[0]||eth;return eth}
+  function refreshProvider(){provider=pickProvider();if(!provider||typeof provider.request!=='function'){els.connect.disabled=true;setStatus('MetaMask tidak terdeteksi. Buka halaman ini di Quetta yang ada extension MetaMask.','bad');return false}els.connect.disabled=false;if(!account)setStatus('MetaMask terdeteksi. Tap Connect MetaMask.','ok');return true}
+  async function refreshState(){
+    const chainId=await provider.request({method:'eth_chainId'});
+    els.chain.textContent=parseInt(chainId,16)+' ('+chainId+')'+(chainId.toLowerCase()===CHAIN_ID_HEX?' · QMS Testnet':' · bukan QMS');
+    if(account&&chainId.toLowerCase()===CHAIN_ID_HEX){
+      const bal=await provider.request({method:'eth_getBalance',params:[account,'latest']});
+      els.balance.textContent=fmt(BigInt(bal),18)+' QMS';
+      return {chainId,balance:BigInt(bal)};
+    }
+    els.balance.textContent='-';return {chainId,balance:0n};
+  }
+  async function doConnect(){
+    if(!refreshProvider())return;
+    try{els.connect.disabled=true;setStatus('Menunggu approve connect di MetaMask…');
+      const accounts=await provider.request({method:'eth_requestAccounts'});account=accounts&&accounts[0]?accounts[0]:'';
+      if(!account)throw new Error('MetaMask tidak mengembalikan alamat.');
+      els.address.textContent=account;const state=await refreshState();
+      const ok=account.toLowerCase()===EXPECTED&&state.chainId.toLowerCase()===CHAIN_ID_HEX;
+      els.quote.disabled=!ok;els.swap.disabled=true;
+      setStatus(ok?'Connect benar. Lanjut cek quote terbaru.':'Akun atau chain belum benar. Pakai EOA utama Bos di QMS Testnet 19480.',ok?'ok':'bad');
+    }catch(err){setStatus('Connect gagal/dibatalkan: '+(err&&err.message?err.message:String(err)),'bad')}
+    finally{els.connect.disabled=false}
+  }
+  async function getQuote(){
+    const data='0xd06ca61f'+word(AMOUNT)+word(64n)+word(2n)+word(WQMS)+word(USDC);
+    const result=await provider.request({method:'eth_call',params:[{to:ROUTER,data},'latest']});
+    const hex=result.replace(/^0x/,'');if(hex.length<256)throw new Error('Quote router tidak valid.');
+    quoteOut=BigInt('0x'+hex.slice(192,256));minOut=quoteOut*99n/100n;
+    els.quoteOut.textContent=fmt(quoteOut,6)+' USDC';els.minimum.textContent=fmt(minOut,6)+' USDC';
+    return quoteOut;
+  }
+  async function doQuote(){
+    try{els.quote.disabled=true;els.swap.disabled=true;setStatus('Mengambil quote terbaru dari router QWAP…');
+      const state=await refreshState();
+      if(account.toLowerCase()!==EXPECTED)throw new Error('Akun aktif bukan EOA utama Bos.');
+      if(state.chainId.toLowerCase()!==CHAIN_ID_HEX)throw new Error('Chain aktif bukan QMS Testnet 19480.');
+      if(state.balance<AMOUNT+100000000000000n)throw new Error('Saldo QMS tidak cukup untuk swap plus gas.');
+      await getQuote();els.swap.disabled=false;
+      setStatus('Quote terbaru: 0,1 QMS menjadi sekitar '+fmt(quoteOut,6)+' USDC. Minimum diterima '+fmt(minOut,6)+' USDC. Kalau setuju, tap Swap.','ok');
+    }catch(err){setStatus('Cek quote gagal: '+(err&&err.message?err.message:String(err)),'bad')}
+    finally{els.quote.disabled=false}
+  }
+  async function doSwap(){
+    try{els.swap.disabled=true;els.quote.disabled=true;setStatus('Quote dicek ulang, lalu menunggu confirm transaksi di MetaMask…');
+      const state=await refreshState();
+      if(account.toLowerCase()!==EXPECTED)throw new Error('Akun aktif bukan EOA utama Bos.');
+      if(state.chainId.toLowerCase()!==CHAIN_ID_HEX)throw new Error('Chain aktif bukan QMS Testnet 19480.');
+      if(state.balance<AMOUNT+100000000000000n)throw new Error('Saldo QMS tidak cukup untuk swap plus gas.');
+      await getQuote();
+      const deadline=BigInt(Math.floor(Date.now()/1000)+1200);
+      const data='0x7ff36ab5'+word(minOut)+word(128n)+word(EXPECTED)+word(deadline)+word(2n)+word(WQMS)+word(USDC);
+      txHash=await provider.request({method:'eth_sendTransaction',params:[{from:account,to:ROUTER,value:'0x'+AMOUNT.toString(16),data}]});
+      els.txhash.textContent=txHash;els.copy.disabled=false;
+      setStatus('Transaksi terkirim. Tx hash: '+txHash+'. Salin hasil untuk Muse supaya diverifikasi on-chain.','ok');
+    }catch(err){setStatus('Swap gagal/dibatalkan: '+(err&&err.message?err.message:String(err)),'bad');els.swap.disabled=false}
+    finally{els.quote.disabled=false}
+  }
+  async function doCopy(){
+    const text=['QMS swap terkirim','Alamat: '+account,'Chain ID: 19480','Bayar: 0,1 QMS','Quote: '+fmt(quoteOut,6)+' USDC','Minimum: '+fmt(minOut,6)+' USDC','Tx hash: '+txHash].join('\n');
+    try{await navigator.clipboard.writeText(text)}catch(_){const area=document.createElement('textarea');area.value=text;area.style.position='fixed';area.style.opacity='0';document.body.appendChild(area);area.select();document.execCommand('copy');area.remove()}
+    setStatus('Hasil tersalin. Tempel ke chat Muse.','ok');
+  }
+  els.connect.addEventListener('click',doConnect);els.quote.addEventListener('click',doQuote);els.swap.addEventListener('click',doSwap);els.copy.addEventListener('click',doCopy);
+  window.addEventListener('ethereum#initialized',refreshProvider,{once:true});window.addEventListener('pageshow',refreshProvider);refreshProvider();setTimeout(refreshProvider,300);setTimeout(refreshProvider,1200);
+})();
+</script>
+</body>
+</html>
